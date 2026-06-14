@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Каталог книг — Электронная библиотека{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0">Каталог книг</h1>
+</div>
+
+{% if books.items %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 mb-4">
+    {% for book in books.items %}
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="row g-0 h-100">
+                <!-- Обложка -->
+                <div class="col-4">
+                    {% if book.cover %}
+                    <img src="{{ url_for('static', filename='uploads/' + book.cover.filename) }}"
+                         class="img-fluid rounded-start h-100 object-fit-cover"
+                         alt="Обложка книги {{ book.title }}"
+                         style="object-fit: cover; min-height: 180px;">
+                    {% else %}
+                    <div class="d-flex align-items-center justify-content-center h-100 bg-secondary rounded-start"
+                         style="min-height: 180px;">
+                        <i class="bi bi-book text-white" style="font-size: 3rem;"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- Данные о книге -->
+                <div class="col-8">
+                    <div class="card-body d-flex flex-column h-100">
+                        <h5 class="card-title">{{ book.title }}</h5>
+                        <p class="card-text text-muted small mb-1">
+                            <strong>Автор:</strong> {{ book.author }}
+                        </p>
+                        <p class="card-text text-muted small mb-1">
+                            <strong>Год:</strong> {{ book.year }}
+                        </p>
+                        <p class="card-text small mb-2">
+                            {% for genre in book.genres %}
+                                <span class="badge bg-secondary">{{ genre.name }}</span>
+                            {% endfor %}
+                        </p>
+                        <div class="mt-auto">
+                            <div class="d-flex align-items-center mb-2">
+                                {% if book.avg_rating() %}
+                                    <span class="text-warning me-1">
+                                        {% for i in range(5) %}
+                                            {% if i < book.avg_rating()|round|int %}
+                                                <i class="bi bi-star-fill"></i>
+                                            {% else %}
+                                                <i class="bi bi-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </span>
+                                    <small class="text-muted">{{ "%.1f"|format(book.avg_rating()) }} ({{ book.review_count() }})</small>
+                                {% else %}
+                                    <small class="text-muted">Нет оценок</small>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex gap-1 flex-wrap">
+                                <a href="{{ url_for('books.view', book_id=book.id) }}"
+                                   class="btn btn-sm btn-outline-primary" title="Просмотр">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if current_user.is_authenticated and (current_user.role.name in ('administrator', 'moderator')) %}
+                                <a href="{{ url_for('books.edit', book_id=book.id) }}"
+                                   class="btn btn-sm btn-outline-warning" title="Редактировать">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% endif %}
+                                {% if current_user.is_authenticated and current_user.role.name == 'administrator' %}
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        title="Удалить"
+                                        onclick="confirmDelete({{ book.id }}, '{{ book.title|e }}')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Пагинация -->
+{% if books.pages > 1 %}
+<nav aria-label="Пагинация">
+    <ul class="pagination justify-content-center">
+        {% if books.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('books.index', page=books.prev_num) }}">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+        {% else %}
+            <li class="page-item disabled">
+                <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+            </li>
+        {% endif %}
+
+        {% for p in books.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+            {% if p %}
+                {% if p == books.page %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ p }}</span>
+                    </li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('books.index', page=p) }}">{{ p }}</a>
+                    </li>
+                {% endif %}
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+
+        {% if books.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('books.index', page=books.next_num) }}">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        {% else %}
+            <li class="page-item disabled">
+                <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+            </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-book text-muted" style="font-size: 4rem;"></i>
+    <p class="text-muted mt-3">Книги пока не добавлены</p>
+</div>
+{% endif %}
+
+<!-- Кнопка добавления для администратора -->
+{% if current_user.is_authenticated and current_user.role.name == 'administrator' %}
+<div class="text-center mt-3">
+    <a href="{{ url_for('books.add') }}" class="btn btn-success">
+        <i class="bi bi-plus-circle me-1"></i>Добавить книгу
+    </a>
+</div>
+{% endif %}
+
+<!-- Модальное окно подтверждения удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление книги</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <form id="deleteForm" method="post">
+                    <button type="submit" class="btn btn-danger">Да</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(bookId, bookTitle) {
+    document.getElementById('deleteMessage').textContent =
+        'Вы уверены, что хотите удалить книгу "' + bookTitle + '"?';
+    document.getElementById('deleteForm').action = '/books/' + bookId + '/delete';
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %}

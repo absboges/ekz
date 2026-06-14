@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'Редактирование' if is_edit else 'Добавление' }} книги — Электронная библиотека{% endblock %}
+
+{% macro field_error(field) %}
+    {% if errors.get(field) %}
+        <div class="invalid-feedback d-block">{{ errors[field] }}</div>
+    {% endif %}
+{% endmacro %}
+
+{% macro input_class(field) %}form-control {{ 'is-invalid' if errors.get(field) else '' }}{% endmacro %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('books.index') }}">Каталог</a></li>
+                {% if is_edit %}
+                    <li class="breadcrumb-item">
+                        <a href="{{ url_for('books.view', book_id=book.id) }}">{{ book.title }}</a>
+                    </li>
+                    <li class="breadcrumb-item active">Редактирование</li>
+                {% else %}
+                    <li class="breadcrumb-item active">Добавление книги</li>
+                {% endif %}
+            </ol>
+        </nav>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-{{ 'pencil' if is_edit else 'plus-circle' }} me-2"></i>
+                    {{ 'Редактирование книги' if is_edit else 'Добавление книги' }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post"
+                      {% if not is_edit %}enctype="multipart/form-data"{% endif %}>
+                    <!-- Название -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Название <span class="text-danger">*</span></label>
+                        <input type="text" name="title"
+                               class="{{ input_class('title') }}"
+                               value="{{ form_data.get('title', book.title if is_edit and book else '') }}"
+                               placeholder="Введите название книги">
+                        {{ field_error('title') }}
+                    </div>
+
+                    <!-- Описание -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Краткое описание <span class="text-danger">*</span></label>
+                        <textarea name="description"
+                                  id="description-editor"
+                                  class="{{ input_class('description') }}"
+                                  rows="6">{{ form_data.get('description', book.description if is_edit and book else '') }}</textarea>
+                        {{ field_error('description') }}
+                        <div class="form-text">Поддерживается разметка Markdown</div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Год -->
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-semibold">Год издания <span class="text-danger">*</span></label>
+                            <input type="number" name="year"
+                                   class="{{ input_class('year') }}"
+                                   value="{{ form_data.get('year', book.year if is_edit and book else '') }}"
+                                   min="1000" max="2100" placeholder="2024">
+                            {{ field_error('year') }}
+                        </div>
+
+                        <!-- Объём -->
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label fw-semibold">Объём (стр.) <span class="text-danger">*</span></label>
+                            <input type="number" name="pages"
+                                   class="{{ input_class('pages') }}"
+                                   value="{{ form_data.get('pages', book.pages if is_edit and book else '') }}"
+                                   min="1" placeholder="300">
+                            {{ field_error('pages') }}
+                        </div>
+                    </div>
+
+                    <!-- Издательство -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Издательство <span class="text-danger">*</span></label>
+                        <input type="text" name="publisher"
+                               class="{{ input_class('publisher') }}"
+                               value="{{ form_data.get('publisher', book.publisher if is_edit and book else '') }}"
+                               placeholder="Название издательства">
+                        {{ field_error('publisher') }}
+                    </div>
+
+                    <!-- Автор -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Автор <span class="text-danger">*</span></label>
+                        <input type="text" name="author"
+                               class="{{ input_class('author') }}"
+                               value="{{ form_data.get('author', book.author if is_edit and book else '') }}"
+                               placeholder="Фамилия И.О.">
+                        {{ field_error('author') }}
+                    </div>
+
+                    <!-- Жанры -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Жанры <span class="text-danger">*</span></label>
+                        <select name="genres" id="genres" class="form-select {{ 'is-invalid' if errors.get('genres') else '' }}" multiple>
+                            {% set book_genre_ids = book.genres | map(attribute='id') | list if is_edit and book else [] %}
+                            {% for genre in genres %}
+                            <option value="{{ genre.id }}"
+                                {% if genre.id|string in (selected_genre_ids or []) %}selected
+                                {% elif genre.id in book_genre_ids and not selected_genre_ids %}selected{% endif %}>
+                                {{ genre.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {{ field_error('genres') }}
+                        <div class="form-text">Удерживайте Ctrl (или Cmd) для выбора нескольких жанров</div>
+                    </div>
+
+                    <!-- Обложка (только при добавлении) -->
+                    {% if not is_edit %}
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Обложка <span class="text-danger">*</span></label>
+                        <input type="file" name="cover"
+                               class="form-control {{ 'is-invalid' if errors.get('cover') else '' }}"
+                               accept="image/*">
+                        {{ field_error('cover') }}
+                        <div class="form-text">Принимаются файлы изображений (JPG, PNG, GIF, WebP)</div>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Сохранить
+                        </button>
+                        {% if is_edit %}
+                            <a href="{{ url_for('books.view', book_id=book.id) }}" class="btn btn-outline-secondary">
+                                Отмена
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('books.index') }}" class="btn btn-outline-secondary">
+                                Отмена
+                            </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Инициализация EasyMDE для поля описания
+const easyMDE = new EasyMDE({
+    element: document.getElementById('description-editor'),
+    spellChecker: false,
+    autofocus: false,
+    placeholder: 'Введите описание книги с поддержкой Markdown...',
+    toolbar: ['bold', 'italic', 'heading', '|', 'quote', 'unordered-list', 'ordered-list', '|', 'link', '|', 'preview', 'side-by-side', 'fullscreen'],
+    status: false,
+});
+</script>
+{% endblock %}

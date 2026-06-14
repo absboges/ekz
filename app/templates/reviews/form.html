@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Написать рецензию — {{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('books.index') }}">Каталог</a></li>
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('books.view', book_id=book.id) }}">{{ book.title }}</a>
+                </li>
+                <li class="breadcrumb-item active">Написать рецензию</li>
+            </ol>
+        </nav>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-pencil-square me-2"></i>Рецензия на книгу «{{ book.title }}»
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="rating" class="form-label fw-semibold">
+                            Оценка <span class="text-danger">*</span>
+                        </label>
+                        <select name="rating" id="rating" class="form-select" required>
+                            {% for value, label in rating_labels.items() | sort(reverse=True) %}
+                            <option value="{{ value }}"
+                                {{ 'selected' if form_data.get('rating', '5') == value|string }}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="review-text" class="form-label fw-semibold">
+                            Текст рецензии <span class="text-danger">*</span>
+                        </label>
+                        <textarea name="text" id="review-text"
+                                  class="form-control"
+                                  rows="8"
+                                  placeholder="Напишите вашу рецензию...">{{ form_data.get('text', '') }}</textarea>
+                        <div class="form-text">Поддерживается разметка Markdown</div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Сохранить
+                        </button>
+                        <a href="{{ url_for('books.view', book_id=book.id) }}" class="btn btn-outline-secondary">
+                            Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const reviewMDE = new EasyMDE({
+    element: document.getElementById('review-text'),
+    spellChecker: false,
+    placeholder: 'Напишите вашу рецензию с поддержкой Markdown...',
+    toolbar: ['bold', 'italic', '|', 'quote', 'unordered-list', 'ordered-list', '|', 'link', '|', 'preview'],
+    status: false,
+});
+</script>
+{% endblock %}

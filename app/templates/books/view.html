@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ book.title }} — Электронная библиотека{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('books.index') }}">Каталог</a></li>
+        <li class="breadcrumb-item active">{{ book.title }}</li>
+    </ol>
+</nav>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row">
+            <!-- Обложка -->
+            <div class="col-md-3 mb-3 mb-md-0 text-center">
+                {% if book.cover %}
+                <img src="{{ url_for('static', filename='uploads/' + book.cover.filename) }}"
+                     class="img-fluid rounded shadow"
+                     alt="Обложка книги {{ book.title }}"
+                     style="max-height: 380px; object-fit: cover;">
+                {% else %}
+                <div class="d-flex align-items-center justify-content-center bg-secondary rounded"
+                     style="height: 300px;">
+                    <i class="bi bi-book text-white" style="font-size: 5rem;"></i>
+                </div>
+                {% endif %}
+
+                <!-- Кнопки действий -->
+                <div class="mt-3 d-flex flex-column gap-2">
+                    {% if current_user.is_authenticated and current_user.role.name in ('administrator', 'moderator') %}
+                    <a href="{{ url_for('books.edit', book_id=book.id) }}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-pencil me-1"></i>Редактировать
+                    </a>
+                    {% endif %}
+                    {% if current_user.is_authenticated and current_user.role.name == 'administrator' %}
+                    <button type="button" class="btn btn-danger btn-sm"
+                            onclick="confirmDelete({{ book.id }}, '{{ book.title|e }}')">
+                        <i class="bi bi-trash me-1"></i>Удалить
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Данные о книге -->
+            <div class="col-md-9">
+                <h1 class="h2 mb-1">{{ book.title }}</h1>
+                <p class="text-muted mb-3">
+                    {% for genre in book.genres %}
+                        <span class="badge bg-secondary">{{ genre.name }}</span>
+                    {% endfor %}
+                </p>
+
+                <table class="table table-bordered table-sm w-auto mb-3">
+                    <tbody>
+                        <tr>
+                            <th class="bg-light" scope="row">Автор</th>
+                            <td>{{ book.author }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light" scope="row">Издательство</th>
+                            <td>{{ book.publisher }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light" scope="row">Год издания</th>
+                            <td>{{ book.year }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light" scope="row">Объём</th>
+                            <td>{{ book.pages }} стр.</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light" scope="row">Средняя оценка</th>
+                            <td>
+                                {% if book.avg_rating() %}
+                                    <span class="text-warning">
+                                        {% for i in range(5) %}
+                                            {% if i < book.avg_rating()|round|int %}
+                                                <i class="bi bi-star-fill"></i>
+                                            {% else %}
+                                                <i class="bi bi-star"></i>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </span>
+                                    {{ "%.1f"|format(book.avg_rating()) }} / 5
+                                    <span class="text-muted">({{ book.review_count() }} рец.)</span>
+                                {% else %}
+                                    <span class="text-muted">Нет оценок</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h5>Описание</h5>
+                <div class="book-description border rounded p-3 bg-white">
+                    {{ description_html|safe }}
+                </div>
+
+                <!-- Кнопка добавления в подборку (Вариант 2) -->
+                {% if current_user.is_authenticated and current_user.role.name == 'user' %}
+                <div class="mt-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#addToCollectionModal">
+                        <i class="bi bi-collection me-1"></i>Добавить в подборку
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Рецензии -->
+<div class="mb-4">
+    <h3>Рецензии <span class="badge bg-secondary">{{ book.reviews|length }}</span></h3>
+
+    {% if current_user.is_authenticated and current_user.role.name in ('administrator', 'moderator', 'user') %}
+        {% if user_review %}
+            <div class="alert alert-info mb-3">
+                <strong>Ваша рецензия:</strong>
+                <div class="review-text mt-2">{{ user_review.text|safe }}</div>
+                <small class="text-muted">Оценка: {{ user_review.rating }} / 5 &mdash;
+                    {{ user_review.created_at.strftime('%d.%m.%Y') }}</small>
+            </div>
+        {% else %}
+            <a href="{{ url_for('reviews.add', book_id=book.id) }}" class="btn btn-primary mb-3">
+                <i class="bi bi-pencil-square me-1"></i>Написать рецензию
+            </a>
+        {% endif %}
+    {% endif %}
+
+    {% set other_reviews = book.reviews | selectattr('user_id', 'ne', current_user.id if current_user.is_authenticated else -1) | list %}
+
+    {% if book.reviews %}
+    <div class="row g-3">
+        {% for review in book.reviews %}
+            {% if not (current_user.is_authenticated and review.user_id == current_user.id) %}
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <strong>{{ review.user.get_full_name() }}</strong>
+                                <span class="text-muted small ms-2">{{ review.created_at.strftime('%d.%m.%Y') }}</span>
+                            </div>
+                            <div class="text-warning">
+                                {% for i in range(5) %}
+                                    {% if i < review.rating %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-star"></i>
+                                    {% endif %}
+                                {% endfor %}
+                                <span class="text-muted small ms-1">{{ review.rating }}/5</span>
+                            </div>
+                        </div>
+                        <div class="review-text">{{ review.text|safe }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">Рецензий пока нет. Будьте первым!</p>
+    {% endif %}
+</div>
+
+<!-- Модальное окно удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление книги</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="deleteMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+                <form id="deleteForm" method="post">
+                    <button type="submit" class="btn btn-danger">Да</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно добавления в подборку (Вариант 2) -->
+{% if current_user.is_authenticated and current_user.role.name == 'user' %}
+<div class="modal fade" id="addToCollectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить в подборку</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('collections.add_book') }}" method="post">
+                <div class="modal-body">
+                    <input type="hidden" name="book_id" value="{{ book.id }}">
+                    {% if user_collections %}
+                    <div class="mb-3">
+                        <label for="collection_id" class="form-label">Выберите подборку</label>
+                        <select name="collection_id" id="collection_id" class="form-select" required>
+                            {% for col in user_collections %}
+                            <option value="{{ col.id }}">{{ col.name }} ({{ col.books|length }} кн.)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning mb-0">
+                        У вас пока нет подборок.
+                        <a href="{{ url_for('collections.index') }}">Создайте подборку</a>.
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    {% if user_collections %}
+                    <button type="submit" class="btn btn-primary">Добавить</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(bookId, bookTitle) {
+    document.getElementById('deleteMessage').textContent =
+        'Вы уверены, что хотите удалить книгу "' + bookTitle + '"?';
+    document.getElementById('deleteForm').action = '/books/' + bookId + '/delete';
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %}

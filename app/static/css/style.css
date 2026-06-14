@@ -1,0 +1,96 @@
+/* Общие стили */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main.container {
+    flex: 1;
+}
+
+/* Карточки книг */
+.card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Описание книги */
+.book-description img {
+    max-width: 100%;
+    height: auto;
+}
+
+.book-description h1, .book-description h2, .book-description h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+.book-description pre {
+    background-color: #f8f9fa;
+    border-radius: 0.375rem;
+    padding: 0.75rem 1rem;
+}
+
+.book-description code {
+    background-color: #f8f9fa;
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.25rem;
+    font-size: 0.875em;
+}
+
+/* Рецензии */
+.review-text {
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.review-text p {
+    margin-bottom: 0.5rem;
+}
+
+/* Обложки */
+.object-fit-cover {
+    object-fit: cover;
+}
+
+/* EasyMDE */
+.EasyMDEContainer .CodeMirror {
+    border-radius: 0.375rem;
+}
+
+/* Пагинация */
+.pagination .page-link {
+    border-radius: 0.375rem !important;
+    margin: 0 1px;
+}
+
+/* Таблицы */
+.table th {
+    font-weight: 600;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-size: 1.1rem;
+    letter-spacing: 0.02em;
+}
+
+/* Footer */
+footer {
+    margin-top: auto;
+}
+
+/* Звёзды */
+.bi-star-fill {
+    color: #ffc107;
+}
+
+.bi-star {
+    color: #dee2e6;
+}

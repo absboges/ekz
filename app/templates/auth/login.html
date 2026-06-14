@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Вход — Электронная библиотека{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white text-center py-3">
+                <i class="bi bi-person-lock text-primary" style="font-size: 2rem;"></i>
+                <h4 class="mb-0 mt-1">Вход в систему</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" novalidate>
+                    <div class="mb-3">
+                        <label for="login" class="form-label fw-semibold">Логин</label>
+                        <input type="text" id="login" name="login"
+                               class="form-control"
+                               value="{{ request.form.get('login', '') }}"
+                               placeholder="Введите логин"
+                               autofocus required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold">Пароль</label>
+                        <input type="password" id="password" name="password"
+                               class="form-control"
+                               placeholder="Введите пароль"
+                               required>
+                    </div>
+                    <div class="mb-4 form-check">
+                        <input type="checkbox" id="remember" name="remember" class="form-check-input">
+                        <label for="remember" class="form-check-label">Запомнить меня</label>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Войти
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <a href="{{ url_for('books.index') }}" class="text-muted small">
+                <i class="bi bi-arrow-left me-1"></i>Вернуться в каталог
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
